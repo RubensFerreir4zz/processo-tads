@@ -1,0 +1,54 @@
+---
+interface Props {
+  scene: "doorway" | "key"
+  alt: string
+  ink?: string
+  caption?: string
+}
+
+const { scene, alt, ink = "oklch(46% 0.1 245)", caption } = Astro.props
+---
+
+<figure class="window">
+  <div class="art">
+    <canvas data-art={scene} style={`--art-ink:${ink}`} role="img" aria-label={alt}></canvas>
+  </div>
+  {caption && <figcaption class="label">{caption}</figcaption>}
+</figure>
+
+<script>
+  import { mountDitherArt } from "../scripts/dither-art"
+  mountDitherArt()
+</script>
+
+<style>
+  .window {
+    margin: 0;
+    position: relative;
+    display: grid;
+    grid-template-rows: 1fr;
+    min-height: 100%;
+    background: var(--sheet);
+  }
+  .window:has(figcaption) {
+    grid-template-rows: 1fr auto;
+  }
+  .art {
+    position: relative;
+    min-height: 280px;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  figcaption {
+    padding: 10px 14px;
+    border-top: 1px solid var(--rule);
+    background: var(--sheet);
+  }
+</style>

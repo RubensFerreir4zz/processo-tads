@@ -1,0 +1,162 @@
+---
+import type { Activity } from "../data/processo"
+import { phases, raciLegend, rolesFor } from "../data/processo"
+import RoomGlyph from "./RoomGlyph.astro"
+
+interface Props {
+  activity: Activity
+  index: number
+}
+
+const { activity: a, index } = Astro.props
+const people = rolesFor(index)
+const doorWord = (n: number) => (n === 1 ? "1 porta" : `${n} portas`)
+---
+
+<article id={a.id} class="card" data-phase={a.phase}>
+  <header class="card-head">
+    <RoomGlyph doors={a.plan.doors} type={a.phase === "days" ? "feature" : undefined} size={52} />
+    <div>
+      <p class="label">
+        <span class="tnum">{a.code}</span> · {phases[a.phase].name} · {doorWord(a.plan.doors.length)}
+      </p>
+      <h3>{a.name}</h3>
+      <p class="tech">{a.tech}</p>
+    </div>
+  </header>
+
+  <p class="desc">{a.description}</p>
+  {
+    a.moments && (
+      <ol class="moments">
+        {a.moments.map((m) => (
+          <li>
+            <strong>{m.title}.</strong> {m.text}
+          </li>
+        ))}
+      </ol>
+    )
+  }
+
+  <dl class="facts">
+    <div>
+      <dt class="label">Papéis</dt>
+      <dd class="people">
+        {
+          people.map(({ role, raci }) => (
+            <span class="person" title={`${role.name}: ${raciLegend[raci]}`}>
+              <span class="raci" data-v={raci}>
+                {raci}
+              </span>
+              {role.name}
+            </span>
+          ))
+        }
+      </dd>
+    </div>
+    <div>
+      <dt class="label">Artefatos</dt>
+      <dd>
+        <ul class="list">{a.artifacts.map((x) => <li>{x}</li>)}</ul>
+      </dd>
+    </div>
+    <div>
+      <dt class="label">Práticas ágeis</dt>
+      <dd class="tags">{a.practices.map((p) => <span class="tag">{p}</span>)}</dd>
+    </div>
+  </dl>
+
+  {a.note && <p class="note"><span class="label">Observação</span> {a.note}</p>}
+</article>
+
+<style>
+  .card {
+    padding: clamp(18px, 2vw, 24px);
+    display: grid;
+    gap: 14px;
+    align-content: start;
+    scroll-margin-top: 24px;
+  }
+  .card:target {
+    background: var(--cyan-wash);
+    box-shadow: inset 3px 0 0 var(--cyan);
+  }
+  .card-head {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  h3 {
+    font-size: clamp(24px, 2.4vw, 30px);
+    margin-top: 6px;
+  }
+  .tech {
+    font-size: 15px;
+    color: var(--ink-3);
+    margin-top: 4px;
+  }
+  .desc {
+    color: var(--ink-2);
+  }
+  .moments {
+    margin: 0;
+    padding-left: 22px;
+    display: grid;
+    gap: 8px;
+    font-size: 16px;
+  }
+  .moments strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .facts {
+    margin: 0;
+    display: grid;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule);
+  }
+  .facts dt {
+    margin-bottom: 6px;
+  }
+  .facts dd {
+    margin: 0;
+  }
+  .people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+  .person {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .list li + li {
+    margin-top: 2px;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .note {
+    font-size: 14px;
+    color: var(--ink-2);
+    padding: 10px 12px;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+  }
+  .note .label {
+    display: block;
+    margin-bottom: 3px;
+  }
+</style>

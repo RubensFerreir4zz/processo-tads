@@ -1,0 +1,499 @@
+---
+/**
+ * Vista Planta do diagrama de atividades: cada atividade é um cômodo,
+ * cada transição é uma porta. Gerada a partir de `activities[].plan`.
+ */
+import { activities, rolesFor } from "../data/processo"
+
+const colW = [96, 216, 216, 216]
+const rowH = 140
+const ox = 40
+const oy = 72
+const xs = colW.reduce<number[]>((acc, w) => [...acc, acc[acc.length - 1] + w], [ox])
+const ys = [0, 1, 2, 3, 4].map((r) => oy + r * rowH)
+const W = xs[4] + ox
+const H = ys[4] + 76
+
+const short: Record<string, string> = {
+  a1: "Concepção e visão",
+  a2: "Story map e arquitetura",
+  a3: "Planning e Drafting",
+  a4: "Desenvolvimento",
+  a5: "Testes e revisão",
+  a6: "Integração e staging",
+  a7: "Sprint Review",
+  a8: "Retrospectiva",
+  a9: "Entrega final",
+}
+
+const rooms = activities.map((a, i) => {
+  const { row, col, rowSpan = 1 } = a.plan
+  return {
+    ...a,
+    index: i,
+    x: xs[col],
+    y: ys[row],
+    w: colW[col],
+    h: rowH * rowSpan,
+  }
+})
+const byId = Object.fromEntries(rooms.map((r) => [r.id, r]))
+
+type Dir = "n" | "e" | "s" | "w"
+interface Door {
+  x: number
+  y: number
+  vertical: boolean // porta numa parede vertical
+  arrows: Dir[]
+  dashed?: boolean
+  tone?: "day" | "loop"
+  label?: { text: string; dx: number; dy: number; anchor?: "start" | "middle" | "end" }
+}
+
+const midX = (id: string) => byId[id].x + byId[id].w / 2
+const midY = (id: string) => byId[id].y + byId[id].h / 2
+
+const doors: Door[] = [
+  { x: midX("a1"), y: ys[4], vertical: false, arrows: ["n"] },
+  { x: xs[2], y: midY("a1"), vertical: true, arrows: ["w"] },
+  { x: midX("a2"), y: ys[3], vertical: false, arrows: ["n"] },
+  { x: xs[2], y: midY("a3"), vertical: true, arrows: ["e"], tone: "day" },
+  {
+    x: xs[3],
+    y: midY("a4"),
+    vertical: true,
+    arrows: ["e", "w"],
+    tone: "day",
+    label: { text: "reprovado", dx: -12, dy: 34, anchor: "end" },
+  },
+  {
+    x: midX("a5"),
+    y: ys[2],
+    vertical: false,
+    arrows: ["n"],
+    tone: "day",
+    label: { text: "aprovado", dx: 26, dy: -9 },
+  },
+  { x: xs[3], y: midY("a6"), vertical: true, arrows: ["w"], tone: "day" },
+  { x: xs[2], y: midY("a7"), vertical: true, arrows: ["w"], tone: "day" },
+  {
+    x: midX("a8"),
+    y: ys[2],
+    vertical: false,
+    arrows: ["s"],
+    tone: "loop",
+    label: { text: "novo dia", dx: 26, dy: 18 },
+  },
+  {
+    x: midX("a8"),
+    y: ys[1],
+    vertical: false,
+    arrows: ["n"],
+    label: { text: "meta atingida", dx: 8, dy: -11, anchor: "start" },
+  },
+  { x: midX("a9"), y: ys[0], vertical: false, arrows: ["n"] },
+  ...[0, 1, 2, 3].map((r) => ({
+    x: xs[1],
+    y: ys[r] + rowH / 2,
+    vertical: true,
+    arrows: [] as Dir[],
+    dashed: true,
+  })),
+]
+
+const lots = [
+  { x: xs[2], y: ys[0], w: colW[2] + colW[3], h: rowH - 18 },
+  { x: xs[3], y: ys[3] + 8, w: colW[3], h: rowH - 8 },
+]
+
+const GAP = 18
+const arrowPath = (d: Dir, x: number, y: number) => {
+  const s = 5.5
+  switch (d) {
+    case "n":
+      return `M ${x - s} ${y + s * 0.6} L ${x} ${y - s * 0.6} L ${x + s} ${y + s * 0.6} Z`
+    case "s":
+      return `M ${x - s} ${y - s * 0.6} L ${x} ${y + s * 0.6} L ${x + s} ${y - s * 0.6} Z`
+    case "e":
+      return `M ${x - s * 0.6} ${y - s} L ${x + s * 0.6} ${y} L ${x - s * 0.6} ${y + s} Z`
+    case "w":
+      return `M ${x + s * 0.6} ${y - s} L ${x - s * 0.6} ${y} L ${x + s * 0.6} ${y + s} Z`
+  }
+}
+const arrowOffset = (i: number, n: number) => (n === 1 ? 0 : i === 0 ? -9 : 9)
+---
+
+<div class="plan-wrap">
+  <div class="plan-scroll">
+    <svg class="plan" viewBox={`0 0 ${W} ${H}`} role="group" aria-labelledby="plan-title plan-desc">
+      <title id="plan-title">Planta baixa do processo Floorplan</title>
+      <desc id="plan-desc">
+        Cada atividade é um cômodo e cada porta é uma transição. A entrada fica no Charter, o ciclo do dia forma um anel
+        de seis cômodos e a saída fica no Handover. O corredor Stewardship atravessa a mansão inteira.
+      </desc>
+      <defs>
+        <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="8" stroke="var(--rule)" stroke-width="1"></line>
+        </pattern>
+      </defs>
+
+      <!-- lotes livres -->
+      {
+        lots.map((l) => (
+          <g class="lot">
+            <rect x={l.x + 10} y={l.y + 10} width={l.w - 20} height={l.h - 20} />
+            <text x={l.x + l.w / 2} y={l.y + l.h / 2 + 4} text-anchor="middle" class="lot-t">
+              {l.w > 300 ? "lote livre · a mansão cresce" : "lote livre"}
+            </text>
+          </g>
+        ))
+      }
+
+      <!-- pisos (interativos) -->
+      {
+        rooms.map((r) => (
+          <a href={`#${r.id}`} class="room" data-room={r.id} data-phase={r.phase} aria-label={`${r.code} ${r.name}: ${r.tech}`}>
+            <rect class="room-floor" x={r.x} y={r.y} width={r.w} height={r.h} />
+            {r.id === "st" ? (
+              <text class="room-v" transform={`translate(${r.x + r.w / 2 + 5} ${r.y + r.h / 2}) rotate(-90)`} text-anchor="middle">
+                <tspan class="r-code">ST ·</tspan> <tspan class="r-name">Stewardship</tspan>
+                <tspan class="r-tech" dx="8">gestão contínua</tspan>
+              </text>
+            ) : (
+              <>
+                <text x={r.x + 16} y={r.y + 26} class="r-code">{r.code}</text>
+                <text x={r.x + 16} y={r.y + 54} class="r-name">{r.name}</text>
+                <text x={r.x + 16} y={r.y + 74} class="r-tech">{short[r.id]}</text>
+              </>
+            )}
+          </a>
+        ))
+      }
+
+      <!-- anel do dia -->
+      <rect class="ring" x={xs[1] + 7} y={ys[1] + 7} width={xs[4] - xs[1] - 14} height={rowH * 2 - 14}></rect>
+      <g class="ring-tag" transform={`translate(${xs[4] - 2} ${ys[1] - 12})`}>
+        <text text-anchor="end">THE DAYS · 1 DIA = 1 SEMANA</text>
+      </g>
+
+      <!-- paredes -->
+      <g class="walls">
+        {rooms.map((r) => <rect x={r.x} y={r.y} width={r.w} height={r.h} />)}
+      </g>
+
+      <!-- portas -->
+      {
+        doors.map((d) => (
+          <g class:list={["door", d.dashed && "door-dashed", d.tone && `door-${d.tone}`]}>
+            {d.vertical ? (
+              <>
+                <rect class="gap" x={d.x - 3} y={d.y - GAP} width="6" height={GAP * 2} />
+                <line class="jamb" x1={d.x - 5} y1={d.y - GAP} x2={d.x + 5} y2={d.y - GAP} />
+                <line class="jamb" x1={d.x - 5} y1={d.y + GAP} x2={d.x + 5} y2={d.y + GAP} />
+              </>
+            ) : (
+              <>
+                <rect class="gap" x={d.x - GAP} y={d.y - 3} width={GAP * 2} height="6" />
+                <line class="jamb" x1={d.x - GAP} y1={d.y - 5} x2={d.x - GAP} y2={d.y + 5} />
+                <line class="jamb" x1={d.x + GAP} y1={d.y - 5} x2={d.x + GAP} y2={d.y + 5} />
+              </>
+            )}
+            {d.arrows.map((a, i) => {
+              const off = arrowOffset(i, d.arrows.length)
+              return <path class="arrow" d={arrowPath(a, d.vertical ? d.x : d.x + off, d.vertical ? d.y + off : d.y)} />
+            })}
+            {d.label && (
+              <text class="door-t" x={d.x + d.label.dx} y={d.y + d.label.dy} text-anchor={d.label.anchor ?? "start"}>
+                {d.label.text}
+              </text>
+            )}
+          </g>
+        ))
+      }
+
+      <!-- nós inicial e final -->
+      <g class="node">
+        <circle cx={midX("a1")} cy={ys[4] + 34} r="9" class="n-start"></circle>
+        <line x1={midX("a1")} y1={ys[4] + 24} x2={midX("a1")} y2={ys[4] + 8}></line>
+        <text x={midX("a1") + 18} y={ys[4] + 38} class="door-t">entrada · início do projeto</text>
+        <circle cx={midX("a9")} cy={ys[0] - 34} r="10" class="n-end-o"></circle>
+        <circle cx={midX("a9")} cy={ys[0] - 34} r="5.5" class="n-start"></circle>
+        <line x1={midX("a9")} y1={ys[0] - 8} x2={midX("a9")} y2={ys[0] - 23}></line>
+        <text x={midX("a9") + 20} y={ys[0] - 30} class="door-t">saída · fim do projeto</text>
+      </g>
+    </svg>
+  </div>
+
+  <aside class="plan-panel" aria-live="polite">
+    <div class="pp pp-default" data-panel="">
+      <p class="label kick">Como ler</p>
+      <p class="pp-lead">
+        Passe o cursor (ou navegue com <kbd>Tab</kbd>) pelos cômodos. Cada porta é uma transição; as setas dão o sentido.
+      </p>
+      <ul class="pp-legend">
+        <li><span class="lg lg-ring"></span> anel do dia: a sprint semanal</li>
+        <li><span class="lg lg-dash"></span> porta do corredor de gestão</li>
+        <li><span class="lg lg-lot"></span> lote livre: a mansão ainda vai crescer</li>
+      </ul>
+    </div>
+    {
+      rooms.map((r) => {
+        const people = rolesFor(r.index).filter((p) => p.raci === "R" || p.raci === "A")
+        return (
+          <div class="pp" data-panel={r.id} hidden>
+            <p class="label kick">
+              {r.code} · {r.tech}
+            </p>
+            <h3>{r.name}</h3>
+            <p class="pp-lead">{r.summary}</p>
+            <dl>
+              <dt class="label">Responsável</dt>
+              <dd>{people.map((p) => `${p.role.name}${p.raci === "A" ? " (aprova)" : ""}`).join(" · ")}</dd>
+              <dt class="label">Artefatos</dt>
+              <dd>{r.artifacts.map((x) => x.split(" (")[0]).join(" · ")}</dd>
+              <dt class="label">Práticas</dt>
+              <dd>{r.practices.join(" · ")}</dd>
+            </dl>
+            <a class="pp-link label" href={`#${r.id}`}>
+              Ver ficha completa →
+            </a>
+          </div>
+        )
+      })
+    }
+  </aside>
+</div>
+
+<script>
+  const panels = [...document.querySelectorAll<HTMLElement>(".plan-panel [data-panel]")]
+  const show = (id: string) => panels.forEach((p) => (p.hidden = p.dataset.panel !== id))
+  document.querySelectorAll<SVGAElement>(".plan .room").forEach((room) => {
+    const id = room.dataset.room ?? ""
+    room.addEventListener("mouseenter", () => show(id))
+    room.addEventListener("focus", () => show(id))
+  })
+  document.querySelector(".plan")?.addEventListener("mouseleave", () => {
+    if (!document.activeElement?.closest(".plan")) show("")
+  })
+</script>
+
+<style>
+  .plan-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    border-top: 1px solid var(--rule);
+    border-left: 1px solid var(--rule);
+  }
+  .plan-wrap > * {
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    background: var(--sheet);
+  }
+  .plan-scroll {
+    overflow-x: auto;
+    padding: 12px;
+  }
+  .plan {
+    display: block;
+    width: 100%;
+    min-width: 640px;
+    height: auto;
+    font-family: var(--mono);
+  }
+  .lot rect {
+    fill: url(#hatch);
+    stroke: var(--rule-2);
+    stroke-dasharray: 4 4;
+  }
+  .lot-t {
+    font-size: 11px;
+    fill: var(--ink-3);
+    letter-spacing: 0.06em;
+  }
+  .room-floor {
+    fill: var(--sheet);
+    transition: fill 0.15s;
+  }
+  .room[data-phase="days"] .room-floor {
+    fill: color-mix(in oklch, var(--cyan-wash) 55%, var(--sheet));
+  }
+  .room:hover .room-floor,
+  .room:focus-visible .room-floor {
+    fill: var(--cyan-wash);
+  }
+  .room:focus-visible {
+    outline: none;
+  }
+  .room:focus-visible .room-floor {
+    stroke: var(--ink);
+    stroke-width: 2;
+  }
+  .r-code {
+    font-size: 11px;
+    fill: var(--ink-3);
+    letter-spacing: 0.08em;
+  }
+  .r-name {
+    font-size: 19px;
+    font-weight: 500;
+    fill: var(--ink);
+    letter-spacing: -0.02em;
+  }
+  .r-tech {
+    font-family: var(--sans);
+    font-size: 13px;
+    fill: var(--ink-2);
+  }
+  .room-v .r-name {
+    font-size: 16px;
+  }
+  .room-v .r-tech {
+    font-size: 12px;
+    fill: var(--ink-3);
+  }
+  .ring {
+    fill: none;
+    stroke: var(--cyan);
+    stroke-width: 1.25;
+    stroke-dasharray: 6 5;
+    pointer-events: none;
+  }
+  .ring-tag text {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    fill: var(--cyan);
+  }
+  .walls rect {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    pointer-events: none;
+  }
+  .door {
+    pointer-events: none;
+  }
+  .gap {
+    fill: var(--sheet);
+  }
+  .door-day .gap,
+  .door-loop .gap {
+    fill: color-mix(in oklch, var(--cyan-wash) 55%, var(--sheet));
+  }
+  .jamb {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .arrow {
+    fill: var(--ink);
+  }
+  .door-day .arrow,
+  .door-loop .arrow {
+    fill: var(--cyan);
+  }
+  .door-dashed .gap {
+    fill: var(--sheet);
+  }
+  .door-dashed .jamb {
+    stroke: var(--rule-2);
+  }
+  .door-t {
+    font-size: 11px;
+    fill: var(--ink-2);
+    letter-spacing: 0.04em;
+  }
+  .door-loop .door-t,
+  .door-day .door-t {
+    fill: var(--cyan);
+  }
+  .node line {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .n-start {
+    fill: var(--ink);
+  }
+  .n-end-o {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+
+  /* painel */
+  .plan-panel {
+    padding: 24px;
+    display: grid;
+    align-content: start;
+  }
+  .pp {
+    display: grid;
+    gap: 12px;
+  }
+  .pp[hidden] {
+    display: none;
+  }
+  .pp h3 {
+    font-size: 26px;
+  }
+  .pp-lead {
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  .pp dl {
+    margin: 4px 0 0;
+    display: grid;
+    gap: 4px;
+  }
+  .pp dd {
+    margin: 0 0 10px;
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .pp-link {
+    color: var(--cyan);
+    text-decoration: none;
+  }
+  .pp-link:hover {
+    text-decoration: underline;
+  }
+  kbd {
+    font: 400 12px var(--mono);
+    border: 1px solid var(--rule-2);
+    padding: 1px 5px;
+  }
+  .pp-legend {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .pp-legend li {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .lg {
+    width: 22px;
+    height: 12px;
+    flex: none;
+  }
+  .lg-ring {
+    border: 1.25px dashed var(--cyan);
+  }
+  .lg-dash {
+    border-left: 3px solid var(--ink);
+    border-right: 3px solid var(--ink);
+    background: linear-gradient(var(--rule-2), var(--rule-2)) center / 100% 1px no-repeat;
+  }
+  .lg-lot {
+    border: 1px dashed var(--rule-2);
+    background: repeating-linear-gradient(45deg, var(--rule) 0 1px, transparent 1px 6px);
+  }
+
+  @media (max-width: 960px) {
+    .plan-wrap {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

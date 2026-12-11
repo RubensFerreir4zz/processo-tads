@@ -1,0 +1,95 @@
+---
+import "../styles/global.css"
+import Minimap from "../components/Minimap.astro"
+import { process } from "../data/processo"
+
+interface Props {
+  title: string
+  description: string
+  rooms: { id: string; label: string }[]
+}
+
+const { title, description, rooms } = Astro.props
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f7f6f2" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <a class="skip label" href="#conteudo">Pular para o conteúdo</a>
+
+    <div class="sheet" id="conteudo">
+      <slot />
+    </div>
+
+    <Minimap rooms={rooms} />
+
+    <footer class="margin-strip margin-foot">
+      <div class="strip-inner label">
+        <span>{process.name} · {process.revision} · esc. 1:1</span>
+        <span class="tnum">{process.year}</span>
+      </div>
+    </footer>
+
+    <script>
+      // Cotas acumuladas: um número na ponta de cada trilho horizontal, na calha esquerda.
+      const dims = Object.assign(document.createElement("div"), { id: "dims" })
+      dims.setAttribute("aria-hidden", "true")
+      document.body.append(dims)
+      const sheet = document.querySelector<HTMLElement>(".sheet")!
+      const top = (el: Element) => el.getBoundingClientRect().top + scrollY
+      function drawDims() {
+        if (sheet.getBoundingClientRect().left < 72) {
+          dims.innerHTML = ""
+          return
+        }
+        const y0 = top(sheet)
+        dims.innerHTML = [...document.querySelectorAll(".rail")]
+          .map((e) => Math.round(top(e) - 1 - y0))
+          .filter((d) => d > 10)
+          .map((d) => `<span class="ca" style="top:${d - 12}px">${d}</span>`)
+          .join("")
+      }
+      new ResizeObserver(drawDims).observe(document.body)
+    </script>
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: absolute;
+    left: 12px;
+    top: -40px;
+    z-index: 20;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 8px 12px;
+    text-decoration: none;
+  }
+  .skip:focus {
+    top: 12px;
+  }
+  .margin-strip {
+    border-top: 1px solid var(--rule);
+  }
+  .strip-inner {
+    width: min(var(--sheet-w), 100% - 32px);
+    margin: 0 auto;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-inline: var(--pad);
+  }
+  .margin-foot {
+    background: none;
+  }
+</style>

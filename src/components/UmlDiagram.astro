@@ -1,0 +1,250 @@
+---
+/**
+ * Vista UML: diagrama de atividades canônico (nó inicial, ações, decisões,
+ * região do ciclo semanal, nó final e gestão contínua em paralelo).
+ */
+import { activities, decisions } from "../data/processo"
+
+const W = 800
+const cx = 420
+const nw = 300
+const nh = 52
+const byId = Object.fromEntries(activities.map((a) => [a.id, a]))
+
+// Linha do tempo vertical: [tipo, id, y do centro]
+const Y = {
+  start: 34,
+  a1: 104,
+  a2: 186,
+  frameTop: 232,
+  a3: 294,
+  a4: 376,
+  a5: 458,
+  d1: 534,
+  a6: 610,
+  a7: 692,
+  a8: 774,
+  frameBottom: 828,
+  d2: 874,
+  a9: 954,
+  end: 1034,
+}
+const H = 1076
+const D = 24 // meia-diagonal do losango
+const actions = ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9"] as const
+const chain: [number, number][] = [
+  [Y.start + 10, Y.a1 - nh / 2],
+  [Y.a1 + nh / 2, Y.a2 - nh / 2],
+  [Y.a2 + nh / 2, Y.a3 - nh / 2],
+  [Y.a3 + nh / 2, Y.a4 - nh / 2],
+  [Y.a4 + nh / 2, Y.a5 - nh / 2],
+  [Y.a5 + nh / 2, Y.d1 - D],
+  [Y.d1 + D, Y.a6 - nh / 2],
+  [Y.a6 + nh / 2, Y.a7 - nh / 2],
+  [Y.a7 + nh / 2, Y.a8 - nh / 2],
+  [Y.a8 + nh / 2, Y.d2 - D],
+  [Y.d2 + D, Y.a9 - nh / 2],
+  [Y.a9 + nh / 2, Y.end - 13],
+]
+const right = cx + nw / 2
+const loop1 = right + 40
+const loop2 = right + 96
+const frameL = cx - nw / 2 - 28
+const frameR = loop1 + 26
+const stX = 36
+const stW = 64
+---
+
+<div class="uml-scroll">
+  <svg class="uml" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="uml-title uml-desc">
+    <title id="uml-title">Diagrama de atividades UML do processo Floorplan</title>
+    <desc id="uml-desc">
+      Início, Charter, Master Plan e então o ciclo semanal: Daybreak, Fieldwork, Inspection, decisão de aprovação (se
+      reprovado volta ao Fieldwork), Lock-in, Open House e Site Log. Na decisão final, se a Meta do Produto não foi
+      atingida começa um novo dia no Daybreak; se foi, segue para o Handover e o fim. Stewardship acompanha tudo em
+      paralelo.
+    </desc>
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 Z" fill="var(--ink)"></path>
+      </marker>
+      <marker id="ahc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 Z" fill="var(--cyan)"></path>
+      </marker>
+    </defs>
+
+    <!-- região do ciclo semanal -->
+    <rect class="frame" x={frameL} y={Y.frameTop} width={frameR - frameL} height={Y.frameBottom - Y.frameTop} rx="18"></rect>
+    <text class="frame-t" x={frameR - 16} y={Y.frameTop + 22} text-anchor="end">THE DAYS · SPRINT SEMANAL</text>
+
+    <!-- gestão contínua -->
+    <rect class="st" x={stX} y={Y.a1 - nh / 2} width={stW} height={Y.a9 + nh / 2 - (Y.a1 - nh / 2)} rx="14"></rect>
+    <text class="st-t" transform={`translate(${stX + stW / 2 + 5} ${(Y.a1 + Y.a9) / 2}) rotate(-90)`} text-anchor="middle">
+      ST · Stewardship · gestão contínua
+    </text>
+    {
+      [Y.a1, (Y.frameTop + Y.frameBottom) / 2, Y.a9].map((y, i) => (
+        <line class="st-link" x1={stX + stW} y1={y} x2={i === 1 ? frameL : cx - nw / 2} y2={y} />
+      ))
+    }
+
+    <!-- fluxo principal -->
+    {chain.map(([y1, y2]) => <line class="edge" x1={cx} y1={y1} x2={cx} y2={y2} marker-end="url(#ah)" />)}
+
+    <!-- laço D1: reprovado volta ao Fieldwork -->
+    <path class="edge edge-c" d={`M ${cx + D} ${Y.d1} H ${loop1} V ${Y.a4} H ${right + 2}`} marker-end="url(#ahc)"></path>
+    <text class="edge-t edge-tc" x={loop1 - 8} y={(Y.d1 + Y.a4) / 2 + 40} text-anchor="end">não</text>
+    <text class="edge-t" x={cx + 10} y={Y.d1 + D + 18}>sim</text>
+
+    <!-- laço D2: novo dia -->
+    <path class="edge edge-c" d={`M ${cx + D} ${Y.d2} H ${loop2} V ${Y.a3} H ${right + 2}`} marker-end="url(#ahc)"></path>
+    <text class="edge-t edge-tc" x={loop2 + 8} y={(Y.d2 + Y.a3) / 2}>não · novo dia</text>
+    <text class="edge-t" x={cx + 10} y={Y.d2 + D + 18}>sim</text>
+
+    <!-- nós -->
+    <circle class="n-fill" cx={cx} cy={Y.start} r="10"></circle>
+    <circle class="n-ring" cx={cx} cy={Y.end} r="12"></circle>
+    <circle class="n-fill" cx={cx} cy={Y.end} r="7"></circle>
+
+    {
+      actions.map((id) => {
+        const a = byId[id]
+        const y = Y[id]
+        return (
+          <a href={`#${id}`} class="act" data-phase={a.phase}>
+            <rect x={cx - nw / 2} y={y - nh / 2} width={nw} height={nh} rx="14" />
+            <text x={cx - nw / 2 + 18} y={y + 5} class="act-code">
+              {a.code}
+            </text>
+            <text x={cx - nw / 2 + 56} y={y - 3} class="act-name">
+              {a.name}
+            </text>
+            <text x={cx - nw / 2 + 56} y={y + 15} class="act-tech">
+              {a.tech}
+            </text>
+          </a>
+        )
+      })
+    }
+
+    {
+      [
+        { y: Y.d1, q: decisions.d1.question },
+        { y: Y.d2, q: decisions.d2.question },
+      ].map(({ y, q }) => (
+        <g class="dec">
+          <path d={`M ${cx} ${y - D} L ${cx + D} ${y} L ${cx} ${y + D} L ${cx - D} ${y} Z`} />
+          <text x={cx - D - 12} y={y + 4} text-anchor="end" class="dec-t">
+            {q}
+          </text>
+        </g>
+      ))
+    }
+  </svg>
+</div>
+
+<style>
+  .uml-scroll {
+    overflow-x: auto;
+    padding: 12px;
+    background: var(--sheet);
+  }
+  .uml {
+    display: block;
+    width: 100%;
+    max-width: 800px;
+    min-width: 560px;
+    height: auto;
+    margin: 0 auto;
+    font-family: var(--mono);
+  }
+  .frame {
+    fill: color-mix(in oklch, var(--cyan-wash) 45%, transparent);
+    stroke: var(--cyan);
+    stroke-width: 1.25;
+    stroke-dasharray: 6 5;
+  }
+  .frame-t,
+  .edge-tc {
+    fill: var(--cyan);
+  }
+  .frame-t {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  .st {
+    fill: var(--sheet);
+    stroke: var(--ink-2);
+    stroke-width: 1.5;
+  }
+  .st-t {
+    font-size: 13px;
+    fill: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .st-link {
+    stroke: var(--ink-3);
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+  }
+  .edge {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    fill: none;
+  }
+  .edge-c {
+    stroke: var(--cyan);
+  }
+  .edge-t {
+    font-size: 12px;
+    fill: var(--ink-2);
+  }
+  .n-fill {
+    fill: var(--ink);
+  }
+  .n-ring {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .act rect {
+    fill: var(--sheet);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    transition: fill 0.15s;
+  }
+  .act:hover rect,
+  .act:focus-visible rect {
+    fill: var(--cyan-wash);
+  }
+  .act:focus-visible {
+    outline: none;
+  }
+  .act:focus-visible rect {
+    stroke-width: 2.5;
+  }
+  .act-code {
+    font-size: 12px;
+    fill: var(--ink-3);
+    letter-spacing: 0.06em;
+  }
+  .act-name {
+    font-size: 17px;
+    font-weight: 500;
+    fill: var(--ink);
+  }
+  .act-tech {
+    font-family: var(--sans);
+    font-size: 12.5px;
+    fill: var(--ink-2);
+  }
+  .dec path {
+    fill: var(--sheet);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .dec-t {
+    font-size: 12px;
+    fill: var(--ink);
+  }
+</style>

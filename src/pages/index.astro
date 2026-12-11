@@ -1,0 +1,852 @@
+---
+import Base from "../layouts/Base.astro"
+import Section from "../components/Section.astro"
+import DitherArt from "../components/DitherArt.astro"
+import RoomGlyph from "../components/RoomGlyph.astro"
+import FloorPlan from "../components/FloorPlan.astro"
+import UmlDiagram from "../components/UmlDiagram.astro"
+import ActivityCard from "../components/ActivityCard.astro"
+import {
+  activities,
+  artifacts,
+  authors,
+  dictionary,
+  phases,
+  practices,
+  process,
+  raci,
+  raciLegend,
+  roles,
+  roomTypes,
+  type PhaseId,
+  type Raci,
+} from "../data/processo"
+
+const rooms = [
+  { id: "topo", label: "Entrada" },
+  { id: "processo", label: "O processo" },
+  { id: "metafora", label: "Metáfora" },
+  { id: "ciclo", label: "Ciclo de vida" },
+  { id: "diagrama", label: "Diagrama" },
+  { id: "atividades", label: "Atividades" },
+  { id: "papeis", label: "Papéis" },
+  { id: "artefatos", label: "Artefatos" },
+  { id: "praticas", label: "Práticas" },
+  { id: "creditos", label: "Créditos" },
+]
+const idx = (id: string) => String(rooms.findIndex((r) => r.id === id) + 1).padStart(2, "0")
+
+const deliverables = [
+  { n: "01", title: "Diagrama de atividades", text: "Fluxo do ciclo de vida em vista UML e em planta baixa.", href: "#diagrama" },
+  { n: "02", title: "Atividades", text: "Nove atividades estruturadas e gestão contínua.", href: "#atividades" },
+  { n: "03", title: "Papéis", text: "Sete papéis associados às atividades via matriz RACI.", href: "#papeis" },
+  { n: "04", title: "Artefatos", text: "Nove produtos de trabalho mapeados por atividade.", href: "#artefatos" },
+  { n: "05", title: "Práticas ágeis", text: "Práticas de Scrum, Kanban, XP e DevOps no fluxo.", href: "#praticas" },
+]
+
+const phaseOrder: PhaseId[] = ["foundation", "days", "handover", "continuous"]
+const phaseRoman: Record<PhaseId, string> = { foundation: "I", days: "II", handover: "III", continuous: "∞" }
+const codesOf = (p: PhaseId) => activities.filter((a) => a.phase === p).map((a) => a.code)
+---
+
+<Base
+  title={`${process.name} · ${process.context}`}
+  description="Floorplan: metodologia ágil para desenvolvimento iterativo de software, estruturada como planta baixa de um produto."
+  rooms={rooms}
+>
+  <!-- 01 · Entrada (100svh centralizado) -->
+  <section id="topo" class="hero" data-room-label="Entrada" aria-labelledby="hero-t">
+    <div class="hero-text">
+      <h1 id="hero-t">{process.name}</h1>
+      <p class="hero-tag">{process.tagline}</p>
+      <p class="lede">
+        Processo ágil em ciclos semanais para planejar, construir e evoluir produtos de software de forma incremental.
+      </p>
+      <div class="cta">
+        <a class="btn btn-primary" href="#diagrama">Ver diagrama</a>
+        <a class="btn" href="#atividades">Ver atividades</a>
+      </div>
+    </div>
+    <div class="hero-art">
+      <DitherArt
+        scene="doorway"
+        alt="Ilustração pontilhada de um cômodo com uma porta aberta ao fundo deixando a luz entrar no piso."
+      />
+    </div>
+  </section>
+
+  <!-- 02 · O processo -->
+  <Section id="processo" index={idx("processo")} kicker="Visão geral" title="O que o processo organiza" cross="r" room="O processo">
+    <p class="lede" slot="lede">
+      Um processo formaliza papéis, atividades, artefatos e pontos de decisão para reduzir retrabalho e alinhar
+      expectativas entre equipe e stakeholders. O Floorplan organiza o ciclo de vida de software de forma ágil,
+      iterativa e incremental, adaptando-se a times de produto com entregas semanais.
+    </p>
+    <p class="label sub">Elementos do processo</p>
+    <ol class="cells deliver">
+      {
+        deliverables.map((d) => (
+          <li>
+            <a href={d.href}>
+              <span class="label tnum">{d.n}</span>
+              <strong>{d.title}</strong>
+              <span class="d-text">{d.text}</span>
+              <span class="label d-go">ir →</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </Section>
+
+  <!-- 03 · Metáfora -->
+  <Section id="metafora" index={idx("metafora")} kicker="A metáfora" title="Vocabulário e estrutura em planta" cross="l" room="Metáfora">
+    <p class="lede" slot="lede">
+      O produto é tratado como uma mansão em construção contínua, e o Master Plan concentra o conhecimento acumulado
+      sobre ela. Os nomes formais do processo ficam em inglês, com o equivalente técnico e os termos em português ao lado.
+    </p>
+    <div class="cells meta">
+      <div class="pad">
+        <table>
+          <thead>
+            <tr><th>Na metáfora</th><th>No processo</th><th class="hide-sm">Detalhe</th></tr>
+          </thead>
+          <tbody>
+            {
+              dictionary.map((d) => (
+                <tr>
+                  <td class="mono term">{d.term}</td>
+                  <td>{d.agile}</td>
+                  <td class="hide-sm muted">{d.note}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="meta-side">
+        <DitherArt
+          scene="key"
+          ink="oklch(50% 0.1 68)"
+          alt="Ilustração pontilhada em ocre de uma chave sobre o papel."
+        />
+        <div class="pad keys">
+          <p class="label kick">Origem das chaves</p>
+          <p><strong>Externa:</strong> o cliente toma uma decisão, libera acesso ou entrega credenciais necessárias.</p>
+          <p><strong>Interna:</strong> um Courtyard (spike) produz o conhecimento técnico que destranca a porta dependente.</p>
+        </div>
+      </div>
+    </div>
+
+    <p class="label sub">Tipos de cômodo · classificação do backlog</p>
+    <ul class="cells types">
+      {
+        roomTypes.map((t) => (
+          <li class="pad" data-type={t.id}>
+            <RoomGlyph doors={t.id === "hallway" ? ["w", "e"] : t.id === "hazard" ? ["s"] : ["s", "e"]} type={t.id} size={42} />
+            <p class="label t-item">
+              <span class="swatch" /> {t.item}
+            </p>
+            <h3 class="h4">{t.name}</h3>
+            <p class="t-effect">{t.effect}</p>
+            <p class="t-ex">
+              <span class="label">Exemplo</span> {t.example}
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <!-- 04 · Ciclo de vida -->
+  <Section id="ciclo" index={idx("ciclo")} kicker="Ciclo de vida" title="Fases e iteração semanal" cross="r" room="Ciclo de vida">
+    <p class="lede" slot="lede">
+      A concepção ocorre uma vez na fase inicial. Em seguida, os dias se repetem em ciclos semanais até a Meta do
+      Produto ser atingida ou o ciclo planejado encerrar, levando à entrega final. A gestão acompanha o fluxo de ponta a
+      ponta.
+    </p>
+    <ol class="cells phases">
+      {
+        phaseOrder.map((p) => (
+          <li class:list={["pad", p === "days" && "cell-hl", p === "continuous" && "ph-wide"]}>
+            <p class="label tnum">
+              Fase {phaseRoman[p]} · {phases[p].cadence}
+            </p>
+            <h3 class="h3">{phases[p].name}</h3>
+            <p class="muted">{phases[p].tech}</p>
+            <p class="ph-codes">
+              {codesOf(p).map((c) => (
+                <a class="tag" href={`#${activities.find((a) => a.code === c)!.id}`}>
+                  {c} · {activities.find((a) => a.code === c)!.name}
+                </a>
+              ))}
+            </p>
+          </li>
+        ))
+      }
+    </ol>
+
+    <p class="label sub">Transição entre dias</p>
+    <div class="cells two">
+      <div class="pad">
+        <h3 class="h4">O que permanece na mansão</h3>
+        <ul class="list">
+          <li><strong>Cômodos consolidados (Lock-in):</strong> código integrado em homologação e documentação no Master Plan.</li>
+          <li><strong>Melhorias permanentes:</strong> acordos do Site Log incorporados às Mansion Rules.</li>
+          <li><strong>Conhecimento registrado:</strong> decisões arquiteturais (ADRs) e modelo de domínio.</li>
+        </ul>
+      </div>
+      <div class="pad">
+        <h3 class="h4">O que reinicia no dia seguinte</h3>
+        <ul class="list">
+          <li><strong>Orçamento de passos:</strong> a capacidade é recalculada do zero a cada abertura semanal.</li>
+          <li><strong>Canteiro ativo (Day Cycle):</strong> itens inacabados retornam ao Room Archive para novo Drafting, sem prioridade automática.</li>
+        </ul>
+      </div>
+    </div>
+  </Section>
+
+  <!-- 05 · Diagrama -->
+  <Section id="diagrama" index={idx("diagrama")} kicker="Diagrama de atividades" title="Fluxo do ciclo de vida" cross="l" room="Diagrama">
+    <p class="lede" slot="lede">
+      Alternância entre a planta baixa interativa (cômodos como atividades, portas como transições) e a notação canônica
+      de diagrama de atividades UML.
+    </p>
+    <div class="views">
+      <div class="view-tabs" role="radiogroup" aria-label="Vista do diagrama">
+        <input type="radio" name="view" id="v-plan" checked />
+        <label class="tag" for="v-plan">Vista planta</label>
+        <input type="radio" name="view" id="v-uml" />
+        <label class="tag" for="v-uml">Vista UML</label>
+      </div>
+      <div class="view view-plan"><FloorPlan /></div>
+      <div class="view view-uml"><UmlDiagram /></div>
+    </div>
+  </Section>
+
+  <!-- 06 · Atividades -->
+  <Section id="atividades" index={idx("atividades")} kicker="Atividades" title="Especificação das atividades" cross="r" room="Atividades">
+    <p class="lede" slot="lede">
+      Cada ficha apresenta objetivo, papéis (com a letra da matriz RACI), produtos de trabalho e práticas ágeis. O ícone
+      no canto indica as portas de entrada e saída do cômodo no diagrama.
+    </p>
+    <div class="cells acts">
+      {
+        (["foundation", "days"] as PhaseId[]).map((p) => (
+          <>
+            <p class="label phase-row tnum">
+              Fase {phaseRoman[p]} · {phases[p].name} · {phases[p].tech}
+            </p>
+            {activities.map((a, i) => (a.phase === p ? <ActivityCard activity={a} index={i} /> : null))}
+          </>
+        ))
+      }
+      <div class="pad decision">
+        <p class="label kick">Decisão no encerramento do dia</p>
+        <p class="h4">A Meta do Produto foi atingida ou o ciclo planejado encerrou?</p>
+        <p class="muted">Não → inicia um novo dia em Daybreak (A3). Sim → segue para Handover (A9).</p>
+      </div>
+      {
+        (["handover", "continuous"] as PhaseId[]).map((p) => (
+          <p class:list={["label phase-row phase-half tnum", p === "continuous" && "ph-st"]}>
+            Fase {phaseRoman[p]} · {phases[p].name} · {phases[p].tech}
+          </p>
+        ))
+      }
+      {
+        activities.map((a, i) =>
+          a.phase === "handover" || a.phase === "continuous" ? <ActivityCard activity={a} index={i} /> : null,
+        )
+      }
+    </div>
+  </Section>
+
+  <!-- 07 · Papéis -->
+  <Section id="papeis" index={idx("papeis")} kicker="Papéis" title="Papéis e responsabilidades" cross="l" room="Papéis">
+    <ul class="cells roles">
+      {
+        roles.map((r) => (
+          <li class="pad">
+            <p class="label">{r.tech}</p>
+            <h3 class="h4">
+              {r.name}
+              {r.rotating && <span class="tag rot">rotativo</span>}
+            </h3>
+            <p class="r-desc">{r.description}</p>
+            <p class="r-who">
+              <span class="label">Atribuição</span> {r.who}
+            </p>
+          </li>
+        ))
+      }
+      <li class="pad rules">
+        <p class="label kick">Regras de equilíbrio</p>
+        <p>Owner e Steward nunca são a mesma pessoa, evitando gargalo entre priorização e facilitação.</p>
+        <p>Inspector é uma função rotativa entre os Builders para garantir revisão cruzada independente.</p>
+      </li>
+    </ul>
+
+    <p class="label sub">Matriz papel × atividade</p>
+    <div class="matrix-wrap cells">
+      <div class="matrix-scroll">
+        <table class="matrix">
+          <thead>
+            <tr>
+              <th scope="col">Papel</th>
+              {
+                activities.map((a) => (
+                  <th scope="col" class="m-col">
+                    <a href={`#${a.id}`} title={`${a.name}: ${a.tech}`}>{a.code}</a>
+                  </th>
+                ))
+              }
+            </tr>
+          </thead>
+          <tbody>
+            {
+              roles.map((r) => (
+                <tr>
+                  <th scope="row" class="m-role">{r.name}</th>
+                  {raci[r.id].map((v, i) => (
+                    <td class="m-cell">
+                      {v ? (
+                        <span class="raci" data-v={v} title={`${r.name} · ${activities[i].name}: ${raciLegend[v as Raci]}`}>
+                          {v}
+                        </span>
+                      ) : (
+                        <span class="m-empty" aria-label="sem participação">·</span>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="legend pad">
+        {
+          (Object.keys(raciLegend) as Raci[]).map((k) => (
+            <span class="lg-item">
+              <span class="raci" data-v={k}>{k}</span> {raciLegend[k]}
+            </span>
+          ))
+        }
+      </p>
+    </div>
+  </Section>
+
+  <!-- 08 · Artefatos -->
+  <Section id="artefatos" index={idx("artefatos")} kicker="Artefatos" title="Produtos de trabalho" cross="r" room="Artefatos">
+    <p class="lede" slot="lede">
+      Conjunto enxuto de nove artefatos para manter o processo ágil e rastreável entre atividades.
+    </p>
+    <div class="cells">
+      <div class="table-scroll">
+        <table class="art-table">
+          <thead>
+            <tr>
+              <th>#</th><th>Artefato</th><th>Equivalente técnico</th><th>Criado</th><th>Atualizado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              artifacts.map((a) => (
+                <tr>
+                  <td class="mono muted tnum">{String(a.n).padStart(2, "0")}</td>
+                  <td class="mono term">{a.name}</td>
+                  <td>{a.tech}</td>
+                  <td class="mono tnum">{a.created}</td>
+                  <td class="mono tnum">{a.updated}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </Section>
+
+  <!-- 09 · Práticas -->
+  <Section id="praticas" index={idx("praticas")} kicker="Práticas ágeis" title="Práticas aplicadas ao fluxo" cross="l" room="Práticas">
+    <ul class="cells pract">
+      {
+        practices.map((p) => (
+          <li class="pad">
+            <h3 class="h4">{p.origin}</h3>
+            <p class="tags-row">{p.items.map((i) => <span class="tag">{i}</span>)}</p>
+            <p class="where">
+              <span class="label">Atividades</span>
+              {p.where.map((code) => (
+                <a class="label code-link" href={`#${activities.find((a) => a.code === code)!.id}`}>
+                  {code}
+                </a>
+              ))}
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <!-- 10 · Créditos -->
+  <Section id="creditos" index={idx("creditos")} kicker="Créditos" title="Autores e referências" cross="r" room="Créditos">
+    <ul class="cells two authors">
+      {
+        authors.map((a) => (
+          <li class="pad">
+            <p class="label">{a.course}</p>
+            <h3 class="h4">{a.name}</h3>
+            <p class="muted">{a.role}</p>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="cells credits-note">
+      <div class="pad">
+        <p class="label">Nota de concepção</p>
+        <p>
+          Proposta de processo ágil elaborada na disciplina PDS Corporativo (TADS · IFRN · {process.year}). A mecânica
+          de progressão por dias, orçamento de passos, portas e cômodos foi livremente inspirada no jogo <em>Blue Prince</em>.
+        </p>
+      </div>
+    </div>
+  </Section>
+</Base>
+
+<style>
+  /* ── Hero (viewport cheia e centralizada) ── */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    min-height: 100svh;
+    align-items: stretch;
+  }
+  .hero-text {
+    padding: clamp(36px, 5vw, 72px) var(--pad);
+    display: grid;
+    gap: 18px;
+    align-content: center;
+  }
+  h1 {
+    font-size: clamp(56px, 8.2vw, 112px);
+    letter-spacing: -0.05em;
+    line-height: 0.9;
+  }
+  .hero-tag {
+    font: 400 clamp(14px, 1.25vw, 16px) / 1.45 var(--mono);
+    color: var(--ink-3);
+    letter-spacing: -0.01em;
+    max-width: 44ch;
+  }
+  .hero-art {
+    border-left: 1px solid var(--rule);
+    display: grid;
+    align-content: center;
+    padding: clamp(24px, 4vw, 48px);
+    background: var(--sheet);
+  }
+  .hero-art :global(.window) {
+    border: 1px solid var(--rule);
+    min-height: clamp(380px, 58svh, 540px);
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    height: 42px;
+    padding: 0 18px;
+    font: 400 12px var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--ink);
+    border: 1px solid var(--rule-2);
+    background: var(--sheet);
+  }
+  .btn:hover {
+    border-color: var(--ink);
+  }
+  .btn-primary {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+    box-shadow: 3px 3px 0 var(--rule-2);
+  }
+  .btn-primary:hover {
+    box-shadow: 1px 1px 0 var(--rule-2);
+    transform: translate(2px, 2px);
+  }
+
+  /* ── Utilitários de seção ── */
+  .pad {
+    padding: clamp(16px, 2vw, 24px);
+  }
+  .sub {
+    margin: 28px 0 12px;
+  }
+  .h3 {
+    font-size: clamp(20px, 2vw, 26px);
+    margin: 8px 0 10px;
+  }
+  .h4 {
+    font: 500 18px/1.25 var(--mono);
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    margin: 6px 0;
+  }
+  .muted {
+    color: var(--ink-3);
+  }
+  .term {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .list {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 5px;
+    font-size: 15px;
+  }
+  .list strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .two p:not(.label) {
+    font-size: 15.5px;
+  }
+
+  /* entregáveis */
+  .deliver {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .deliver a {
+    display: grid;
+    gap: 8px;
+    height: 100%;
+    padding: 18px;
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .deliver a:hover {
+    background: var(--cyan-wash);
+  }
+  .deliver strong {
+    font: 500 16px/1.25 var(--mono);
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+  .d-text {
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .d-go {
+    margin-top: auto;
+    color: var(--cyan);
+  }
+
+  /* metáfora */
+  .meta {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+  .meta-side {
+    display: grid;
+    grid-template-rows: minmax(220px, 1fr) auto;
+    padding: 0 !important;
+  }
+  .keys {
+    display: grid;
+    gap: 8px;
+    font-size: 14.5px;
+    border-top: 1px solid var(--rule);
+  }
+  .keys strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .types {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .t-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .t-effect {
+    font-size: 14.5px;
+  }
+  .t-ex {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  /* ciclo */
+  .phases {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ph-wide {
+    grid-column: 1 / -1;
+  }
+  .ph-codes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .ph-codes .tag {
+    text-decoration: none;
+  }
+  .ph-codes .tag:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  /* diagrama */
+  .views {
+    display: grid;
+    gap: 14px;
+  }
+  .view-tabs {
+    display: flex;
+    gap: 8px;
+  }
+  .view-tabs input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .view-tabs label {
+    cursor: pointer;
+    padding: 8px 14px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .view-tabs input:checked + label {
+    border-color: var(--cyan);
+    color: var(--cyan);
+    box-shadow: inset 0 0 0 1px var(--cyan);
+  }
+  .view-tabs input:focus-visible + label {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .views:has(#v-plan:checked) .view-uml,
+  .views:has(#v-uml:checked) .view-plan {
+    display: none;
+  }
+  .view-uml {
+    border: 1px solid var(--rule);
+  }
+
+  /* atividades */
+  .acts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .phase-row {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 12px clamp(18px, 2vw, 24px);
+    background: var(--paper) !important;
+    color: var(--ink-2);
+  }
+  .phase-half {
+    grid-column: auto;
+  }
+  .decision {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 6px;
+    align-content: center;
+    background: var(--paper) !important;
+  }
+
+  /* papéis */
+  .roles {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .roles .h4 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 20px;
+  }
+  .rot {
+    font-size: 10px;
+    padding: 2px 6px;
+    letter-spacing: 0.04em;
+  }
+  .r-desc {
+    font-size: 14.5px;
+  }
+  .r-who {
+    margin-top: 10px;
+    font-size: 13.5px;
+    color: var(--ink);
+  }
+  .r-who .label,
+  .t-ex .label {
+    display: block;
+    margin-bottom: 2px;
+  }
+  .rules {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    font-size: 14.5px;
+    background: var(--cyan-wash) !important;
+    box-shadow: inset 3px 0 0 var(--cyan);
+  }
+  .matrix-wrap {
+    grid-template-columns: 1fr;
+  }
+  .matrix-scroll,
+  .table-scroll {
+    overflow-x: auto;
+  }
+  .matrix {
+    min-width: 720px;
+  }
+  .matrix th,
+  .matrix td {
+    text-align: center;
+    padding: 9px 6px;
+  }
+  .matrix thead th:first-child {
+    text-align: left;
+    padding-left: 20px;
+  }
+  .matrix .m-role {
+    text-align: left;
+    padding-left: 20px;
+    font: 500 14.5px var(--mono);
+    color: var(--ink);
+    text-transform: none;
+    letter-spacing: -0.01em;
+    border-bottom: 1px solid var(--rule);
+    white-space: nowrap;
+  }
+  .m-col a {
+    text-decoration: none;
+  }
+  .m-col a:hover {
+    color: var(--cyan);
+  }
+  .m-empty {
+    color: var(--rule-2);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    font-size: 13.5px;
+  }
+  .lg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* artefatos */
+  .art-table {
+    min-width: 720px;
+  }
+  .art-table td:first-child,
+  .art-table th:first-child {
+    padding-left: 20px;
+  }
+
+  /* práticas */
+  .pract {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tags-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0 14px;
+  }
+  .where {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .code-link {
+    color: var(--cyan);
+    text-decoration: none;
+    border-bottom: 1px solid currentColor;
+  }
+
+  /* créditos */
+  .authors {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .credits-note {
+    grid-template-columns: 1fr;
+    border-top: 0;
+  }
+  .credits-note p:not(.label) {
+    margin-top: 6px;
+    font-size: 15px;
+  }
+
+  /* ── Responsivo (tablets / janelas médias) ── */
+  @media (max-width: 1100px) {
+    .deliver,
+    .types {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .roles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 860px) {
+    .hero,
+    .meta,
+    .acts,
+    .two,
+    .phases,
+    .pract {
+      grid-template-columns: 1fr;
+    }
+    .ph-st {
+      order: 1;
+    }
+    .acts > :last-child {
+      order: 2;
+    }
+    .hero-art {
+      border-left: 0;
+      border-top: 1px solid var(--rule);
+    }
+  }
+</style>

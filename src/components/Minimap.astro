@@ -1,0 +1,151 @@
+---
+/** Barra vertical lateral de âncoras: aparece ao rolar além do hero. */
+interface Props {
+  rooms: { id: string; label: string }[]
+}
+const { rooms } = Astro.props
+---
+
+<nav class="minimap" aria-label="Navegação por seções" data-minimap>
+  <p class="label mm-count tnum" data-mm-count>01/{String(rooms.length).padStart(2, "0")}</p>
+  <ol class="mm-grid">
+    {
+      rooms.map((r, i) => {
+        const num = String(i + 1).padStart(2, "0")
+        return (
+          <li>
+            <a href={`#${r.id}`} data-mm={r.id} aria-label={`${num} · ${r.label}`}>
+              <span class="mm-tip label">{num} · {r.label}</span>
+            </a>
+          </li>
+        )
+      })
+    }
+  </ol>
+</nav>
+
+<script>
+  const nav = document.querySelector<HTMLElement>("[data-minimap]")
+  const hero = document.getElementById("topo")
+  const links = new Map(
+    [...document.querySelectorAll<HTMLAnchorElement>("[data-mm]")].map((a) => [a.dataset.mm!, a]),
+  )
+  const count = document.querySelector<HTMLElement>("[data-mm-count]")
+  const total = String(links.size).padStart(2, "0")
+  const drafted = new Set<string>(["topo"])
+
+  function updateVisibility() {
+    if (!nav || !hero) return
+    const threshold = Math.max(180, hero.offsetHeight * 0.45)
+    nav.classList.toggle("is-visible", window.scrollY > threshold)
+  }
+
+  window.addEventListener("scroll", updateVisibility, { passive: true })
+  window.addEventListener("resize", updateVisibility, { passive: true })
+  updateVisibility()
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue
+        const id = e.target.id
+        drafted.add(id)
+        links.forEach((a, key) => {
+          a.classList.toggle("is-drafted", drafted.has(key))
+          a.classList.toggle("is-here", key === id)
+          if (key === id) a.setAttribute("aria-current", "location")
+          else a.removeAttribute("aria-current")
+        })
+        if (count) count.textContent = `${String(drafted.size).padStart(2, "0")}/${total}`
+      }
+    },
+    { rootMargin: "-45% 0px -50% 0px" },
+  )
+  links.forEach((_, id) => {
+    const el = document.getElementById(id)
+    if (el) io.observe(el)
+  })
+</script>
+
+<style>
+  .minimap {
+    position: fixed;
+    top: 50%;
+    left: calc(50% + min(var(--sheet-w), 100vw - 32px) / 2 + 22px);
+    z-index: 15;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(calc(-50% + 10px));
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  .minimap.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(-50%);
+  }
+  .mm-count {
+    margin: 0;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--ink-3);
+  }
+  .mm-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 18px;
+    border-top: 1px solid var(--rule-2);
+    border-left: 1px solid var(--rule-2);
+    background: var(--paper);
+  }
+  .mm-grid li {
+    position: relative;
+  }
+  .mm-grid a {
+    display: block;
+    width: 18px;
+    height: 18px;
+    border-right: 1px solid var(--rule-2);
+    border-bottom: 1px solid var(--rule-2);
+    background: repeating-linear-gradient(45deg, var(--rule-2) 0 1px, transparent 1px 4px);
+    transition: background 0.15s;
+  }
+  .mm-grid a.is-drafted {
+    background: var(--cyan-wash);
+  }
+  .mm-grid a.is-here {
+    background: var(--cyan);
+  }
+  .mm-grid a:hover,
+  .mm-grid a:focus-visible {
+    background: var(--ink);
+  }
+  .mm-tip {
+    position: absolute;
+    right: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 4px 8px;
+    background: var(--sheet);
+    border: 1px solid var(--rule-2);
+    color: var(--ink);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+  }
+  .mm-grid a:hover .mm-tip,
+  .mm-grid a:focus-visible .mm-tip {
+    opacity: 1;
+  }
+  @media (max-width: 1360px) {
+    .minimap {
+      left: auto;
+      right: 14px;
+    }
+  }
+</style>

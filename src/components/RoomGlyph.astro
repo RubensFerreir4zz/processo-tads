@@ -1,0 +1,73 @@
+---
+import type { RoomType, Side } from "../data/processo"
+
+interface Props {
+  doors: Side[]
+  type?: RoomType
+  size?: number
+  label?: string
+}
+
+const { doors, type, size = 56, label } = Astro.props
+
+// Desenha a parede norte e gira para cada lado: 0° n, 90° e, 180° s, 270° w.
+const S = 56
+const m = 8
+const c = S / 2
+const g = 7
+const rot: Record<Side, number> = { n: 0, e: 90, s: 180, w: 270 }
+const sides: Side[] = ["n", "e", "s", "w"]
+---
+
+<svg
+  class="glyph"
+  data-type={type}
+  width={size}
+  height={size}
+  viewBox={`0 0 ${S} ${S}`}
+  role={label ? "img" : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : "true"}
+>
+  <rect class="floor" x={m} y={m} width={S - 2 * m} height={S - 2 * m}></rect>
+  {
+    sides.map((side) => {
+      const open = doors.includes(side)
+      return (
+        <g transform={`rotate(${rot[side]} ${c} ${c})`}>
+          {open ? (
+            <>
+              <line class="wall" x1={m - 1} y1={m} x2={c - g} y2={m} />
+              <line class="wall" x1={c + g} y1={m} x2={S - m + 1} y2={m} />
+              <line class="leaf" x1={c - g} y1={m} x2={c - g} y2={m + 2 * g} />
+            </>
+          ) : (
+            <line class="wall" x1={m - 1} y1={m} x2={S - m + 1} y2={m} />
+          )}
+        </g>
+      )
+    })
+  }
+</svg>
+
+<style>
+  .glyph {
+    flex: none;
+    overflow: visible;
+  }
+  .floor {
+    fill: color-mix(in oklch, var(--c, var(--rule)) 12%, var(--sheet));
+  }
+  .glyph:not([data-type]) .floor {
+    fill: var(--sheet);
+  }
+  .wall {
+    stroke: var(--ink);
+    stroke-width: 2.5;
+    stroke-linecap: square;
+  }
+  .leaf {
+    stroke: var(--ink-2);
+    stroke-width: 1.25;
+  }
+</style>
