@@ -40,7 +40,9 @@ bun run build    # gera dist/
 bun run check    # checagem de tipos
 ```
 
-Deploy na **Vercel**: basta importar o repositório; o [`vercel.json`](vercel.json) já define o Bun e a saída em `dist/`.
+Deploy:
+- **Vercel:** importe o repositório; o [`vercel.json`](vercel.json) já define o Bun e a saída em `dist/`.
+- **GitHub Pages:** ative **Settings → Pages → Source: GitHub Actions**; o workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) ajusta `site`/`base` automaticamente sem afetar a Vercel.
 
 ## Autores
 
